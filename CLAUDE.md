@@ -21,6 +21,7 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 
 ### Facts given by the owner (not in the AMI files)
 
+- **Support email:** bergermax036@gmail.com
 - **Regions:** "Available in all commercial AWS Regions supported by AWS Marketplace." Not GovCloud or China.
 - **Who it's for:** teams on AWS that want a vector database on their own EC2 instance, in their own VPC. Example uses: AI chatbots over company documents (RAG), semantic search, recommendations. Also teams that want their data to stay inside their own AWS account.
 - **Pricing:** $100 per month, billed through AWS Marketplace. A flat fee per customer subscription, no matter how many instances they run (not per instance). Site wording: "One monthly price covers all instances you run under your subscription." AWS infrastructure (EC2, EBS, S3) is billed separately by AWS. No free trial: don't mention one.
@@ -44,7 +45,6 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 | Placeholder | Meaning |
 |---|---|
 | `{{DOMAIN}}` | Website domain, e.g. `example.com` |
-| `{{SUPPORT_EMAIL}}` | Support email address |
 | `{{MARKETPLACE_URL}}` | AWS Marketplace listing URL |
 
 Check for typos with: `grep -on '{{[^}]*}}' *.html | sort -u`
@@ -58,7 +58,7 @@ Check for typos with: `grep -on '{{[^}]*}}' *.html | sort -u`
 - Quickstart: launch, SSH in, read the password, first vector search (copyable code blocks)
 - Pricing: $100 per month (flat, per subscription, all instances), billed through AWS Marketplace; AWS infrastructure billed separately
 - FAQ: security groups, `sslmode=require`, backups, updates, regions, instance types, "Do I pay for each instance?" (no: one flat monthly price)
-- Support: `{{SUPPORT_EMAIL}}`
+- Support: bergermax036@gmail.com
 - Footer: "Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project", links to docs and privacy
 
 **docs.html**: full usage instructions: connect, find the password, first query, turn on backups, restore, OS updates (from `usage-instructions.md`)
