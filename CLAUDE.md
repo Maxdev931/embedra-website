@@ -12,6 +12,17 @@ Product facts come **only** from these files in the AMI project (`../pgvector-am
 
 Do not invent features, numbers, certifications, benchmarks, customer names or claims that aren't in those files. If the site needs a fact that isn't there, ask the owner and don't guess. If the AMI docs change, update the site to match.
 
+### Facts given by the owner (not in the AMI files)
+
+- **Regions:** "Available in all commercial AWS Regions supported by AWS Marketplace." Not GovCloud or China.
+- **Who it's for:** teams on AWS that want a vector database on their own EC2 instance, in their own VPC. Example uses: AI chatbots over company documents (RAG), semantic search, recommendations. Also teams that want their data to stay inside their own AWS account.
+- **Pricing:** $100 per instance per month, billed through AWS Marketplace. AWS infrastructure (EC2, EBS, S3) is billed separately by AWS. No free trial: don't mention one.
+- **Privacy:**
+  - The AMI collects no customer data and sends nothing to us.
+  - The instance contacts Amazon Linux package repositories (run by AWS) for security updates. This traffic doesn't go to us.
+  - The site is hosted on Cloudflare Pages. The host may keep basic server logs, such as IP addresses and request times, for security and operation.
+  - We use no analytics and no tracking cookies.
+
 ## Rules
 
 - Plain HTML and CSS. No framework, no build step. A little vanilla JS is fine where it helps (copy buttons on code blocks).
@@ -27,7 +38,6 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 |---|---|
 | `{{BRAND_NAME}}` | Product / brand name |
 | `{{DOMAIN}}` | Website domain, e.g. `example.com` |
-| `{{PRICE}}` | Software price (billed through AWS) |
 | `{{SUPPORT_EMAIL}}` | Support email address |
 | `{{MARKETPLACE_URL}}` | AWS Marketplace listing URL |
 
@@ -40,14 +50,14 @@ Check for typos with: `grep -on '{{[^}]*}}' *.html | sort -u`
 - What's included
 - Who it's for
 - Quickstart: launch, SSH in, read the password, first vector search (copyable code blocks)
-- Pricing: `{{PRICE}}`, billed through AWS
+- Pricing: $100 per instance per month, billed through AWS Marketplace; AWS infrastructure billed separately
 - FAQ: security groups, `sslmode=require`, backups, updates, regions
 - Support: `{{SUPPORT_EMAIL}}`
 - Footer: "Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project", links to docs and privacy
 
 **docs.html**: full usage instructions: connect, find the password, first query, turn on backups, restore, OS updates (from `usage-instructions.md`)
 
-**privacy.html**: short privacy policy: the AMI collects no customer data; the site uses no tracking
+**privacy.html**: short privacy policy: the AMI collects no customer data; update traffic goes to AWS's Amazon Linux repos, not to us; Cloudflare Pages may keep basic server logs; no analytics or tracking cookies
 
 ## Files
 
