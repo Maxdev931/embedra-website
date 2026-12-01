@@ -20,6 +20,7 @@
           <li><a href="#quickstart">Quickstart</a></li>
           <li><a href="#pricing">Pricing</a></li>
           <li><a href="#faq">FAQ</a></li>
+          <li><a href="#support">Support</a></li>
           <li><a href="docs.html">Docs</a></li>
         </ul>
       </nav>
@@ -27,6 +28,160 @@
   </header>
 
   <main id="main">
+
+    <section class="hero">
+      <div class="container">
+        <h1>PostgreSQL 16 with pgvector on Amazon Linux 2023, secured and ready on first boot.</h1>
+        <p class="lead">A vector database on your own EC2 instance, in your own VPC. Launch it, read the password, and run your first similarity search.</p>
+        <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+        <p class="note">For x86_64 and arm64 instances. $100 per instance per month, billed through AWS Marketplace.</p>
+      </div>
+    </section>
+
+    <section id="included" class="soft">
+      <div class="container">
+        <h2>What's included</h2>
+        <ul class="grid">
+          <li class="card">
+            <h3>PostgreSQL 16 with pgvector</h3>
+            <p>PostgreSQL 16 from the Amazon Linux 2023 packages. A database called <code>vectordb</code>, owned by the user <code>app</code>, with the <code>vector</code> extension turned on.</p>
+          </li>
+          <li class="card">
+            <h3>Unique password and certificate</h3>
+            <p>Each new instance creates its own <code>app</code> password and its own TLS certificate on first boot. Nothing secret is shared between instances.</p>
+          </li>
+          <li class="card">
+            <h3>Memory tuned to your instance</h3>
+            <p>On first boot, PostgreSQL memory settings are set to match the instance size.</p>
+          </li>
+          <li class="card">
+            <h3>Sample data</h3>
+            <p>A small <code>demo_items</code> table so a search works straight away, and an empty <code>documents</code> table for 1536-dimension embeddings with an HNSW index.</p>
+          </li>
+          <li class="card">
+            <h3>Optional daily backups</h3>
+            <p>Daily <code>pg_dump</code> backups to your own S3 bucket, once you set a bucket name and attach an IAM role. A restore command is included.</p>
+          </li>
+          <li class="card">
+            <h3>Hardened by default</h3>
+            <p>SSH key login only, SELinux enforcing, firewalld, automatic security updates, IMDSv2 required. The database accepts TLS connections from private networks only.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="audience">
+      <div class="container narrow">
+        <h2>Who it's for</h2>
+        <p>Teams on AWS that want a vector database running on their own EC2 instance, in their own VPC. For example, if you are building:</p>
+        <ul>
+          <li><strong>AI chatbots over company documents (RAG):</strong> store document embeddings and find the passages closest to a question.</li>
+          <li><strong>Semantic search:</strong> search by meaning, not only by matching words.</li>
+          <li><strong>Recommendations:</strong> find items similar to the ones a user already likes.</li>
+        </ul>
+        <p>It also suits teams that want their data to stay inside their own AWS account. The database runs on your instance, and backups go to your own S3 bucket.</p>
+      </div>
+    </section>
+
+    <section id="quickstart" class="soft">
+      <div class="container narrow">
+        <h2>Quickstart</h2>
+        <p>Four steps from launch to your first vector search.</p>
+        <ol class="steps">
+          <li>
+            <h3>Launch an instance</h3>
+            <p>Open the <a href="{{MARKETPLACE_URL}}" rel="noopener">AWS Marketplace listing</a> and launch. Pick an instance with 2 GB of memory or more, such as <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64), and a key pair. A private subnet is recommended.</p>
+            <p>In the security group, allow port 22 from your own IP and port 5432 from your application's security group. Don't open 5432 to <code>0.0.0.0/0</code>.</p>
+          </li>
+          <li>
+            <h3>Connect over SSH</h3>
+            <p>First boot takes about a minute after the instance is running. Then log in as <code>ec2-user</code>:</p>
+<pre><code>ssh -i your-key.pem ec2-user@INSTANCE_IP</code></pre>
+          </li>
+          <li>
+            <h3>Read the password</h3>
+            <p>The password is in a file that only root can read. It also has a ready-made <code>DATABASE_URL</code>.</p>
+<pre><code>sudo cat /root/pgvector-credentials</code></pre>
+          </li>
+          <li>
+            <h3>Run your first vector search</h3>
+            <p>Open <code>psql</code> on the instance:</p>
+<pre><code>sudo -i
+source /root/pgvector-credentials &amp;&amp; psql</code></pre>
+            <p>Find the three items nearest to <code>[1,1,1]</code>:</p>
+<pre><code>SELECT name, embedding &lt;-&gt; '[1,1,1]' AS distance
+FROM demo_items
+ORDER BY distance
+LIMIT 3;</code></pre>
+            <p>The result is <code>pear</code>, <code>apple</code> and <code>banana</code>.</p>
+          </li>
+        </ol>
+        <p>Next: <a href="docs.html#connect">connect from your application</a>, <a href="docs.html#embeddings">store your own embeddings</a> and <a href="docs.html#backups">turn on backups</a>.</p>
+      </div>
+    </section>
+
+    <section id="pricing">
+      <div class="container narrow">
+        <h2>Pricing</h2>
+        <p class="price">$100 <span>per instance per month</span></p>
+        <p>Billed through AWS Marketplace, on your AWS bill.</p>
+        <p class="muted">AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
+        <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+      </div>
+    </section>
+
+    <section id="faq" class="soft">
+      <div class="container narrow">
+        <h2>FAQ</h2>
+
+        <details>
+          <summary>Which security group rules do I need?</summary>
+          <p>Two inbound rules:</p>
+          <ul>
+            <li><strong>22/tcp (SSH)</strong> from your admin IP, or your bastion's security group.</li>
+            <li><strong>5432/tcp (PostgreSQL)</strong> from your application's security group, or your VPC CIDR.</li>
+          </ul>
+          <p>Don't open 5432 to <code>0.0.0.0/0</code>. The database refuses connections from public IP addresses even if the security group allows them, so opening it would only expose the port.</p>
+        </details>
+
+        <details>
+          <summary>Why do I need <code>sslmode=require</code>?</summary>
+          <p>The database only accepts TLS connections. Connections with <code>sslmode=disable</code> are refused. Each instance has its own self-signed certificate, so use <code>sslmode=require</code>: this encrypts the connection but does not check the certificate. If your client library verifies certificates by default, set it to <code>require</code>.</p>
+          <p>To check that you are talking to this exact instance, copy its certificate and use <code>sslmode=verify-full</code>. See <a href="docs.html#verify-cert">the docs</a>.</p>
+        </details>
+
+        <details>
+          <summary>How do backups work?</summary>
+          <p>Backups are off until you turn them on. Create a private S3 bucket, attach an IAM role to the instance, and set the bucket name in <code>/etc/pgvector-ami/backup.conf</code>. Each database is then dumped once a day, around 03:00 UTC, and encrypted in S3.</p>
+          <p>The instance never deletes old backups. Add an S3 lifecycle rule to expire them. Restore with <code>pgvector-restore</code>. See <a href="docs.html#backups">backups</a> and <a href="docs.html#restore">restore</a>.</p>
+        </details>
+
+        <details>
+          <summary>How are updates handled?</summary>
+          <p>Security updates are installed automatically every day. The instance does not reboot by itself: after a kernel update, reboot when convenient.</p>
+          <p>Automatic updates stay within the Amazon Linux release the instance was launched with. You can move to a newer release with <code>dnf upgrade --releasever=latest</code>. PostgreSQL stays on major version 16. New pgvector versions come with new versions of this AMI. See <a href="docs.html#updates">updates</a>.</p>
+        </details>
+
+        <details>
+          <summary>Which AWS Regions is it available in?</summary>
+          <p>Available in all commercial AWS Regions supported by AWS Marketplace. Not available in AWS GovCloud (US) or the China Regions.</p>
+        </details>
+
+        <details>
+          <summary>Which instance type should I choose?</summary>
+          <p>2 GB of memory or more is recommended, for example <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64). Choose memory-optimized types for large vector indexes.</p>
+        </details>
+      </div>
+    </section>
+
+    <section id="support">
+      <div class="container narrow">
+        <h2>Support</h2>
+        <p>Questions or problems? Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>. Please include your AWS Region and instance type.</p>
+        <p>Many common problems are covered in <a href="docs.html#troubleshooting">troubleshooting</a>.</p>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
