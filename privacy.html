@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy: {{BRAND_NAME}}</title>
+  <meta name="description" content="Privacy policy: the AMI collects no customer data, and this website uses no analytics or tracking cookies.">
+  <link rel="canonical" href="https://{{DOMAIN}}/privacy.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="index.html">{{BRAND_NAME}}</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#included">What's included</a></li>
+          <li><a href="index.html#quickstart">Quickstart</a></li>
+          <li><a href="index.html#pricing">Pricing</a></li>
+          <li><a href="index.html#faq">FAQ</a></li>
+          <li><a href="index.html#support">Support</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container narrow page">
+    <h1>Privacy policy</h1>
+    <p class="muted">Last updated: December 1, 2026</p>
+
+    <p>This page explains what data the {{BRAND_NAME}} AMI and this website ({{DOMAIN}}) collect. In short: the AMI sends us nothing, and the website does not track you.</p>
+
+    <h2>The AMI</h2>
+    <ul>
+      <li>The AMI collects no customer data. It does not send us your data, usage information or anything else.</li>
+      <li>Your database runs on your own EC2 instance, in your own AWS account. We have no access to it.</li>
+      <li>If you turn on backups, they go to your own S3 bucket. We have no access to them.</li>
+      <li>To install security updates, the instance contacts the Amazon Linux package repositories, which are run by AWS. This traffic goes to AWS, not to us.</li>
+    </ul>
+
+    <h2>This website</h2>
+    <ul>
+      <li>We don't use analytics or tracking cookies.</li>
+      <li>The site is hosted on Cloudflare Pages. Like most hosts, Cloudflare may keep basic server logs, such as IP addresses and request times, for security and operation. See <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">Cloudflare's privacy policy</a>.</li>
+    </ul>
+
+    <h2>Questions</h2>
+    <p>Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>.</p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <ul>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="privacy.html" aria-current="page">Privacy</a></li>
+        <li><a href="mailto:{{SUPPORT_EMAIL}}">Support</a></li>
+      </ul>
+      <p>Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project.</p>
+      <p>PostgreSQL and pgvector are open-source software, used under their own licenses.</p>
+    </div>
+  </footer>
+</body>
+</html>
