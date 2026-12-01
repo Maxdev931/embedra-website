@@ -13,7 +13,7 @@
 
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="index.html">{{BRAND_NAME}}</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>{{BRAND_NAME}}</a>
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="#included">What's included</a></li>
@@ -31,9 +31,13 @@
 
     <section class="hero">
       <div class="container">
+        <span class="eyebrow">AWS Marketplace AMI</span>
         <h1>PostgreSQL 16 with pgvector on Amazon Linux 2023, secured and ready on first boot.</h1>
         <p class="lead">A vector database on your own EC2 instance, in your own VPC. Launch it, read the password, and run your first similarity search.</p>
-        <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+        <div class="actions">
+          <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+          <a class="button secondary" href="#quickstart">See the quickstart</a>
+        </div>
         <p class="note">For x86_64 and arm64 instances. $100 per month, billed through AWS Marketplace.</p>
       </div>
     </section>
@@ -41,6 +45,7 @@
     <section id="included" class="soft">
       <div class="container">
         <h2>What's included</h2>
+        <p class="section-intro">Everything is set up when the instance boots. No extra install steps.</p>
         <ul class="grid">
           <li class="card">
             <h3>PostgreSQL 16 with pgvector</h3>
@@ -74,7 +79,7 @@
       <div class="container narrow">
         <h2>Who it's for</h2>
         <p>Teams on AWS that want a vector database running on their own EC2 instance, in their own VPC. For example, if you are building:</p>
-        <ul>
+        <ul class="uses">
           <li><strong>AI chatbots over company documents (RAG):</strong> store document embeddings and find the passages closest to a question.</li>
           <li><strong>Semantic search:</strong> search by meaning, not only by matching words.</li>
           <li><strong>Recommendations:</strong> find items similar to the ones a user already likes.</li>
@@ -86,7 +91,7 @@
     <section id="quickstart" class="soft">
       <div class="container narrow">
         <h2>Quickstart</h2>
-        <p>Four steps from launch to your first vector search.</p>
+        <p class="section-intro">Four steps from launch to your first vector search.</p>
         <ol class="steps">
           <li>
             <h3>Launch an instance</h3>
@@ -123,11 +128,15 @@ LIMIT 3;</code></pre>
     <section id="pricing">
       <div class="container narrow">
         <h2>Pricing</h2>
-        <p class="price">$100 <span>per month</span></p>
-        <p>Billed through AWS Marketplace.</p>
-        <p>One monthly price covers all instances you run under your subscription.</p>
-        <p class="muted">AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
-        <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+        <div class="price-card">
+          <p class="price">$100 <span>per month</span></p>
+          <ul class="price-list">
+            <li>Billed through AWS Marketplace, on your AWS bill.</li>
+            <li>One monthly price covers all instances you run under your subscription.</li>
+          </ul>
+          <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
+          <p class="muted price-note">AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
+        </div>
       </div>
     </section>
 
@@ -135,6 +144,7 @@ LIMIT 3;</code></pre>
       <div class="container narrow">
         <h2>FAQ</h2>
 
+        <div class="faq">
         <details>
           <summary>Which security group rules do I need?</summary>
           <p>Two inbound rules:</p>
@@ -177,14 +187,17 @@ LIMIT 3;</code></pre>
           <summary>Which instance type should I choose?</summary>
           <p>2 GB of memory or more is recommended, for example <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64). Choose memory-optimized types for large vector indexes.</p>
         </details>
+        </div>
       </div>
     </section>
 
     <section id="support">
       <div class="container narrow">
+        <div class="support-box">
         <h2>Support</h2>
         <p>Questions or problems? Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>. Please include your AWS Region and instance type.</p>
         <p>Many common problems are covered in <a href="docs.html#troubleshooting">troubleshooting</a>.</p>
+        </div>
       </div>
     </section>
 
@@ -192,6 +205,7 @@ LIMIT 3;</code></pre>
 
   <footer class="site-footer">
     <div class="container">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>{{BRAND_NAME}}</a>
       <ul>
         <li><a href="docs.html">Docs</a></li>
         <li><a href="privacy.html">Privacy</a></li>
