@@ -1,6 +1,13 @@
-# Product website for the pgvector AMI
+# Embedra product website
 
-A small static website for an AWS Marketplace AMI that runs PostgreSQL 16 with pgvector on Amazon Linux 2023. The site explains what the AMI includes, shows how to get started, and sends visitors to the AWS Marketplace listing.
+A small static website for Embedra, an AWS Marketplace AMI that runs PostgreSQL 16 with pgvector on Amazon Linux 2023. The site explains what the AMI includes, shows how to get started, and sends visitors to the AWS Marketplace listing.
+
+## Brand
+
+- **Brand name:** Embedra
+- **Product title** (site and AWS Marketplace listing): "Embedra – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened)". Use an en dash (–).
+- "Embedra" is the brand. PostgreSQL and pgvector are only named to describe what Embedra runs.
+- Where the title is used: `index.html` `<title>`, the pricing card, and the footer of every page.
 
 ## Where product facts come from
 
@@ -27,7 +34,7 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 
 - Plain HTML and CSS. No framework, no build step. A little vanilla JS is fine where it helps (copy buttons on code blocks).
 - Mobile-friendly, fast, clean, plain design. No stock photos.
-- "PostgreSQL" and "pgvector" describe what the product runs. They are not the brand. Don't use the PostgreSQL elephant logo or pgvector branding.
+- "Embedra" is the brand. "PostgreSQL" and "pgvector" only describe what Embedra runs; never use them as the brand or in a way that suggests Embedra is their official product. Don't use the PostgreSQL elephant logo or pgvector branding.
 - Write in plain, simple language. No hype words (e.g. "blazing", "revolutionary", "seamless", "enterprise-grade", "cutting-edge", "world-class").
 - Use the placeholders below for anything the owner hasn't decided yet. Spell them exactly as listed.
 - Commit after each step with a clear message.
@@ -36,7 +43,6 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 
 | Placeholder | Meaning |
 |---|---|
-| `{{BRAND_NAME}}` | Product / brand name |
 | `{{DOMAIN}}` | Website domain, e.g. `example.com` |
 | `{{SUPPORT_EMAIL}}` | Support email address |
 | `{{MARKETPLACE_URL}}` | AWS Marketplace listing URL |

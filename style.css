@@ -1,4 +1,4 @@
-/* {{BRAND_NAME}} site styles. Plain CSS, no build step. */
+/* Embedra site styles. Plain CSS, no build step. */
 
 :root {
   --bg: #ffffff;
@@ -857,4 +857,11 @@ main .toc li + li {
 
 .price-note {
   margin: 1.25rem 0 0;
+}
+
+.product-title {
+  margin: 0 0 1rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.9375rem;
 }
