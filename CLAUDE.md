@@ -16,7 +16,7 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 
 - **Regions:** "Available in all commercial AWS Regions supported by AWS Marketplace." Not GovCloud or China.
 - **Who it's for:** teams on AWS that want a vector database on their own EC2 instance, in their own VPC. Example uses: AI chatbots over company documents (RAG), semantic search, recommendations. Also teams that want their data to stay inside their own AWS account.
-- **Pricing:** $100 per instance per month, billed through AWS Marketplace. AWS infrastructure (EC2, EBS, S3) is billed separately by AWS. No free trial: don't mention one.
+- **Pricing:** $100 per month, billed through AWS Marketplace. A flat fee per customer subscription, no matter how many instances they run (not per instance). Site wording: "One monthly price covers all instances you run under your subscription." AWS infrastructure (EC2, EBS, S3) is billed separately by AWS. No free trial: don't mention one.
 - **Privacy:**
   - The AMI collects no customer data and sends nothing to us.
   - The instance contacts Amazon Linux package repositories (run by AWS) for security updates. This traffic doesn't go to us.
@@ -50,8 +50,8 @@ Check for typos with: `grep -on '{{[^}]*}}' *.html | sort -u`
 - What's included
 - Who it's for
 - Quickstart: launch, SSH in, read the password, first vector search (copyable code blocks)
-- Pricing: $100 per instance per month, billed through AWS Marketplace; AWS infrastructure billed separately
-- FAQ: security groups, `sslmode=require`, backups, updates, regions
+- Pricing: $100 per month (flat, per subscription, all instances), billed through AWS Marketplace; AWS infrastructure billed separately
+- FAQ: security groups, `sslmode=require`, backups, updates, regions, instance types, "Do I pay for each instance?" (no: one flat monthly price)
 - Support: `{{SUPPORT_EMAIL}}`
 - Footer: "Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project", links to docs and privacy
 
