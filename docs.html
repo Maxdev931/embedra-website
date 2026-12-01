@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Docs: {{BRAND_NAME}}</title>
+  <meta name="description" content="Usage instructions: launch, find the password, connect, run a first query, turn on backups, restore, and keep the instance updated.">
+  <link rel="canonical" href="https://{{DOMAIN}}/docs.html">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container">
+      <a class="brand" href="index.html">{{BRAND_NAME}}</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="index.html#included">What's included</a></li>
+          <li><a href="index.html#quickstart">Quickstart</a></li>
+          <li><a href="index.html#pricing">Pricing</a></li>
+          <li><a href="index.html#faq">FAQ</a></li>
+          <li><a href="index.html#support">Support</a></li>
+          <li><a href="docs.html" aria-current="page">Docs</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="container docs-layout">
+
+    <nav class="toc" aria-label="On this page">
+      <h2>On this page</h2>
+      <ol>
+        <li><a href="#launch">Launch an instance</a></li>
+        <li><a href="#password">Find the password</a></li>
+        <li><a href="#connect">Connect</a></li>
+        <li><a href="#first-query">Run a first query</a></li>
+        <li><a href="#backups">Turn on backups</a></li>
+        <li><a href="#restore">Restore a backup</a></li>
+        <li><a href="#updates">Updates</a></li>
+        <li><a href="#configuration">Configuration</a></li>
+        <li><a href="#security">Security notes</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <h1>Usage instructions</h1>
+      <p class="lead">This AMI runs PostgreSQL 16 with the pgvector extension on Amazon Linux 2023, ready to use on first boot. Each instance gets its own database password and TLS certificate. The database accepts connections only over TLS, and only from private network ranges.</p>
+
+      <h3>What you get</h3>
+      <ul>
+        <li>PostgreSQL 16 (Amazon Linux 2023 packages) with pgvector</li>
+        <li>Database <code>vectordb</code>, owned by user <code>app</code>, with the <code>vector</code> extension enabled</li>
+        <li>A unique <code>app</code> password and a self-signed TLS certificate, generated on each new instance</li>
+        <li>Memory settings tuned to the instance size on first boot</li>
+        <li>Sample data: <code>demo_items</code> (3-dimension vectors) and an empty <code>documents</code> table (1536 dimensions, HNSW index)</li>
+        <li>Optional daily backups to your own S3 bucket</li>
+        <li>Hardening: SSH key-only login, SELinux enforcing, firewalld, automatic security updates, IMDSv2 required</li>
+      </ul>
+
+      <!-- 1. Launch -->
+      <h2 id="launch">1. Launch an instance</h2>
+      <ol>
+        <li><strong>Instance type.</strong> 2 GB of memory or more is recommended, for example <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64). Choose memory-optimized types for large vector indexes.</li>
+        <li><strong>Key pair.</strong> SSH accepts key login only, as user <code>ec2-user</code>.</li>
+        <li><strong>Subnet.</strong> A private subnet is recommended: the database only accepts connections from private IP ranges.</li>
+        <li><strong>Storage.</strong> The root volume holds the database (<code>/var/lib/pgsql/data</code>). Size it for your data. You can turn on EBS encryption here.</li>
+        <li><strong>Security group.</strong> See below.</li>
+      </ol>
+
+      <h3 id="security-groups">Security group rules</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Type</th><th>Port</th><th>Source</th><th>Why</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>SSH</td><td>22/tcp</td><td>Your admin IP, or your bastion's security group</td><td>Administration</td></tr>
+            <tr><td>PostgreSQL</td><td>5432/tcp</td><td>Your application's security group, or your VPC CIDR</td><td>Database clients</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <p>Do not open 5432 to <code>0.0.0.0/0</code>. The database refuses connections from public IP addresses even if the security group allows them, so this would only expose the port.</p>
+      </div>
+      <p>On first boot the instance generates its password, certificate and memory settings, then starts PostgreSQL. This takes about a minute after the instance is running.</p>
+
+      <!-- 2. Password -->
+      <h2 id="password">2. Find the password</h2>
+      <p>Connect over SSH:</p>
+<pre><code>ssh -i your-key.pem ec2-user@INSTANCE_IP</code></pre>
+      <p>The login message shows the connection details. The password is in a file only root can read:</p>
+<pre><code>sudo cat /root/pgvector-credentials</code></pre>
+      <p>It contains <code>PGHOST</code>, <code>PGPORT</code>, <code>PGDATABASE</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>, <code>PGSSLMODE</code> and a ready-made <code>DATABASE_URL</code>.</p>
+
+      <!-- 3. Connect -->
+      <h2 id="connect">3. Connect</h2>
+      <h3>From the instance itself</h3>
+<pre><code>sudo -i
+source /root/pgvector-credentials &amp;&amp; psql</code></pre>
+
+      <h3>From another host in your VPC</h3>
+      <p>Port 5432 must be allowed in the security group.</p>
+<pre><code>psql "host=PRIVATE_IP port=5432 dbname=vectordb user=app sslmode=require"</code></pre>
+      <p>Or as a connection string:</p>
+<pre><code>postgresql://app:PASSWORD@PRIVATE_IP:5432/vectordb?sslmode=require</code></pre>
+
+      <div class="callout">
+        <p><strong>TLS is required.</strong> Connections with <code>sslmode=disable</code> are refused. The certificate is self-signed, so use <code>sslmode=require</code>: this encrypts the connection but does not check the certificate. Client libraries that verify certificates by default must be set to <code>require</code>.</p>
+      </div>
+
+      <h3 id="verify-cert">Optional: verify the certificate</h3>
+      <p>To make sure you are talking to this exact instance, copy its certificate (it is public, not a secret) and use <code>sslmode=verify-full</code>:</p>
+<pre><code>scp -i your-key.pem ec2-user@INSTANCE_IP:/etc/pgvector-ami/server.crt ./pgvector-server.crt
+psql "host=PRIVATE_IP dbname=vectordb user=app sslmode=verify-full sslrootcert=pgvector-server.crt"</code></pre>
+      <p>The certificate covers the instance's private IP and hostname.</p>
+
+      <!-- 4. First query -->
+      <h2 id="first-query">4. Run a first query</h2>
+      <p>The <code>demo_items</code> table has eight rows with 3-dimension vectors. Find the three items nearest to <code>[1,1,1]</code>:</p>
+<pre><code>SELECT name, embedding &lt;-&gt; '[1,1,1]' AS distance
+FROM demo_items
+ORDER BY distance
+LIMIT 3;</code></pre>
+      <p>The result is <code>pear</code>, <code>apple</code> and <code>banana</code>.</p>
+      <p>pgvector distance operators: <code>&lt;-&gt;</code> Euclidean (L2), <code>&lt;=&gt;</code> cosine, <code>&lt;#&gt;</code> negative inner product.</p>
+
+      <h3 id="embeddings">Store your own embeddings</h3>
+      <p>The <code>documents</code> table is a template for embeddings with 1536 dimensions, which many embedding models produce. Its HNSW index uses cosine distance.</p>
+<pre><code>-- \d documents
+--   id bigserial, content text, metadata jsonb, embedding vector(1536)
+
+INSERT INTO documents (content, metadata, embedding)
+VALUES ('Hello world', '{"source": "example"}', $1);   -- $1 = your 1536-number vector
+
+SELECT id, content, metadata
+FROM documents
+ORDER BY embedding &lt;=&gt; $1      -- $1 = the query embedding
+LIMIT 5;</code></pre>
+      <p>For a different embedding size, create your own table, for example with <code>embedding vector(768)</code>, and an index:</p>
+<pre><code>CREATE INDEX ON my_table USING hnsw (embedding vector_cosine_ops);</code></pre>
+
+      <!-- 5. Backups -->
+      <h2 id="backups">5. Turn on backups to S3</h2>
+      <p>Backups are off until you set a bucket. When on, each database is dumped once a day, around 03:00 UTC, to:</p>
+<pre><code>s3://BUCKET/pgvector-backups/INSTANCE_ID/vectordb/vectordb-YYYYMMDDTHHMMSSZ.dump</code></pre>
+      <ol>
+        <li>
+          <p><strong>Create an S3 bucket</strong>, or use an existing one. Keep it private.</p>
+        </li>
+        <li>
+          <p><strong>Attach an IAM role</strong> to the instance (EC2 console: Actions &gt; Security &gt; Modify IAM role) with this policy. Replace <code>BUCKET</code>:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Resource": "arn:aws:s3:::BUCKET/pgvector-backups/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::BUCKET"
+    }
+  ]
+}</code></pre>
+          <p>If you use a KMS key for encryption, also allow <code>kms:GenerateDataKey</code> and <code>kms:Decrypt</code> on that key.</p>
+        </li>
+        <li>
+          <p><strong>Set the bucket name</strong> in <code>/etc/pgvector-ami/backup.conf</code>:</p>
+<pre><code>sudo sed -i 's/^S3_BUCKET=.*/S3_BUCKET=your-bucket-name/' /etc/pgvector-ami/backup.conf</code></pre>
+          <p>The same file sets the folder (<code>S3_PREFIX</code>), the bucket region (<code>S3_REGION</code>), a KMS key (<code>S3_SSE_KMS_KEY_ID</code>) and which databases to back up (<code>DATABASES</code>).</p>
+        </li>
+        <li>
+          <p><strong>Test it now:</strong></p>
+<pre><code>sudo pgvector-backup</code></pre>
+        </li>
+      </ol>
+      <p>The daily timer is already on, so nothing else is needed. Backups are encrypted in S3 (SSE-S3 by default). The instance never deletes old backups: add an S3 lifecycle rule on the bucket to expire them, for example after 30 days.</p>
+      <p>Check the schedule and the last run:</p>
+<pre><code>systemctl list-timers pgvector-backup.timer
+journalctl -u pgvector-backup --since yesterday</code></pre>
+
+      <!-- 6. Restore -->
+      <h2 id="restore">6. Restore a backup</h2>
+<pre><code>sudo pgvector-restore --list                          # all backups, newest last
+sudo pgvector-restore latest                          # dry run: shows what would happen
+sudo pgvector-restore --yes latest                    # restore the newest complete backup over vectordb
+sudo pgvector-restore --yes --target-db vectordb_copy latest   # restore into a new database instead
+sudo pgvector-restore --yes s3://BUCKET/pgvector-backups/.../vectordb-....dump</code></pre>
+      <p>A restore runs as one transaction: if it fails, the database is left unchanged. Stop your application before restoring over a database it is using.</p>
+      <p>To restore onto a new instance, attach the same IAM role and set the same bucket in <code>backup.conf</code>. <code>--list</code> shows backups from all instances.</p>
+
+      <!-- 7. Updates -->
+      <h2 id="updates">7. Updates</h2>
+      <h3>Security updates</h3>
+      <p>Security updates are installed automatically every day (<code>dnf-automatic</code>). The instance does not reboot by itself. When a kernel update is installed, reboot when convenient. This command tells you if a reboot is needed:</p>
+<pre><code>sudo dnf needs-restarting -r</code></pre>
+
+      <h3>Newer Amazon Linux releases</h3>
+      <p>Amazon Linux 2023 locks each instance to the release it was launched with, and automatic updates only patch within that release. To move to the newest release:</p>
+<pre><code>sudo dnf check-release-update            # shows whether a newer release exists
+sudo dnf upgrade --releasever=latest
+sudo reboot</code></pre>
+      <p>Back up first. PostgreSQL stays on major version 16.</p>
+
+      <h3>pgvector</h3>
+      <p>pgvector is built into the image. New pgvector versions come with new versions of this AMI.</p>
+
+      <!-- 8. Configuration -->
+      <h2 id="configuration">8. Configuration</h2>
+      <ul>
+        <li><strong>PostgreSQL settings:</strong> <code>/var/lib/pgsql/data/conf.d/</code>. <code>10-pgvector-ami.conf</code> holds the base settings and <code>20-memory.conf</code> the memory settings tuned at first boot. Put your own changes in <code>/var/lib/pgsql/data/conf.d/90-local.conf</code>, then run <code>sudo systemctl restart postgresql</code>.</li>
+        <li><strong>Changed the instance type?</strong> Memory settings are not re-tuned automatically. Edit <code>shared_buffers</code> (about 25% of RAM) and <code>effective_cache_size</code> (about 75%) in <code>90-local.conf</code>.</li>
+        <li><strong>Change the app password:</strong> connect as <code>app</code>, run <code>\password</code>, then update <code>/root/pgvector-credentials</code>.</li>
+        <li><strong>Allow other networks:</strong> client access rules are in <code>/var/lib/pgsql/data/pg_hba.conf</code>. Add a <code>hostssl ... scram-sha-256</code> line for the range, then run <code>sudo systemctl reload postgresql</code>.</li>
+        <li><strong>Admin access:</strong> <code>sudo -u postgres psql</code> (local socket only; the <code>postgres</code> superuser cannot log in over the network).</li>
+      </ul>
+
+      <!-- 9. Security -->
+      <h2 id="security">9. Security notes</h2>
+      <ul>
+        <li>SSH: key login only, no password login, no root login.</li>
+        <li>Firewall (firewalld): only SSH (22), PostgreSQL (5432) and the DHCPv6 client (for IPv6 addresses) are allowed.</li>
+        <li>PostgreSQL: TLS 1.2 or newer and <code>scram-sha-256</code> passwords required, from 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 and localhost only.</li>
+        <li>SELinux is enforcing. Instance metadata requires IMDSv2.</li>
+        <li>No passwords, keys or certificates are shared between instances. All are created on each instance's first boot.</li>
+      </ul>
+
+      <!-- 10. Troubleshooting -->
+      <h2 id="troubleshooting">10. Troubleshooting</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Problem</th><th>Check</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Can't connect from my app</td><td>The security group allows 5432 from the app; the app connects to the <strong>private</strong> IP; <code>sslmode=require</code> is set</td></tr>
+            <tr><td><code>no pg_hba.conf entry ... no encryption</code></td><td>The client is not using TLS. Set <code>sslmode=require</code></td></tr>
+            <tr><td><code>no pg_hba.conf entry</code> for a public IP</td><td>Connect over the private network (VPC, peering, VPN)</td></tr>
+            <tr><td>Database not running</td><td><code>systemctl status postgresql</code>, <code>journalctl -u pgvector-firstboot</code></td></tr>
+            <tr><td>PostgreSQL logs</td><td><code>sudo ls /var/lib/pgsql/data/log/</code></td></tr>
+            <tr><td>Backups not running</td><td><code>journalctl -u pgvector-backup</code>. "no AWS credentials" means the IAM role is missing</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>License files for PostgreSQL and pgvector are in <code>/usr/share/doc/pgvector-ami/</code> on the instance.</p>
+      <p>Still stuck? Email <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>.</p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <ul>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="mailto:{{SUPPORT_EMAIL}}">Support</a></li>
+      </ul>
+      <p>Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project.</p>
+      <p>PostgreSQL and pgvector are open-source software, used under their own licenses.</p>
+    </div>
+  </footer>
+
+  <script src="copy.js" defer></script>
+</body>
+</html>
