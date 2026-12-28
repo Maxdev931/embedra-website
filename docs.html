@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs: Embedra</title>
-  <meta name="description" content="Usage instructions: launch, find the password, connect, run a first query, turn on backups, restore, and keep the instance updated.">
+  <title>Docs: Christian Alf</title>
+  <meta name="description" content="Usage instructions: launch, set up the IAM role and license, find the password, connect, run a first query, turn on backups, restore, and keep the instance updated.">
   <link rel="canonical" href="https://{{DOMAIN}}/docs.html">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,7 +13,7 @@
 
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Embedra</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Christian Alf</a>
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="index.html#included">What's included</a></li>
@@ -33,6 +33,7 @@
       <h2>On this page</h2>
       <ol>
         <li><a href="#launch">Launch an instance</a></li>
+        <li><a href="#license">License and IAM role</a></li>
         <li><a href="#password">Find the password</a></li>
         <li><a href="#connect">Connect</a></li>
         <li><a href="#first-query">Run a first query</a></li>
@@ -46,8 +47,8 @@
     </nav>
 
     <article>
-      <h1>Embedra usage instructions</h1>
-      <p class="lead">This AMI runs PostgreSQL 16 with the pgvector extension on Amazon Linux 2023, ready to use on first boot. Each instance gets its own database password and TLS certificate. The database accepts connections only over TLS, and only from private network ranges.</p>
+      <h1>Christian Alf usage instructions</h1>
+      <p class="lead">Christian Alf is a vector database for AWS, built on PostgreSQL 16 with the pgvector extension on Amazon Linux 2023. It is ready to use on first boot. Each instance gets its own database password and TLS certificate. The database accepts connections only over TLS, and only from private network ranges.</p>
 
       <h3>What you get</h3>
       <ul>
@@ -58,7 +59,11 @@
         <li>Sample data: <code>demo_items</code> (3-dimension vectors) and an empty <code>documents</code> table (1536 dimensions, HNSW index)</li>
         <li>Optional daily backups to your own S3 bucket</li>
         <li>Hardening: SSH key-only login, SELinux enforcing, firewalld, automatic security updates, IMDSv2 required</li>
+        <li>Licensed per server through your AWS Marketplace contract (AWS License Manager): each running instance uses one server</li>
       </ul>
+      <div class="callout">
+        <p><strong>Before you launch:</strong> the instance needs an <a href="#iam-role">IAM role</a> that allows it to check your license. Without it, PostgreSQL does not start.</p>
+      </div>
 
       <!-- 1. Launch -->
       <h2 id="launch">1. Launch an instance</h2>
@@ -68,6 +73,8 @@
         <li><strong>Subnet.</strong> A private subnet is recommended: the database only accepts connections from private IP ranges.</li>
         <li><strong>Storage.</strong> The root volume holds the database (<code>/var/lib/pgsql/data</code>). Size it for your data. You can turn on EBS encryption here.</li>
         <li><strong>Security group.</strong> See below.</li>
+        <li><strong>IAM instance profile (required).</strong> Choose a role with the <a href="#iam-role">license permissions</a>.</li>
+        <li><strong>Outbound access.</strong> The instance must reach the AWS License Manager API over HTTPS (443). A public subnet, a NAT gateway, or a License Manager VPC endpoint (<code>com.amazonaws.REGION.license-manager</code>) all work.</li>
       </ol>
 
       <h3 id="security-groups">Security group rules</h3>
@@ -85,18 +92,77 @@
       <div class="callout">
         <p>Do not open 5432 to <code>0.0.0.0/0</code>. The database refuses connections from public IP addresses even if the security group allows them, so this would only expose the port.</p>
       </div>
-      <p>On first boot the instance generates its password, certificate and memory settings, then starts PostgreSQL. This takes about a minute after the instance is running.</p>
+      <p>On first boot the instance generates its password, certificate and memory settings, checks the license, then starts PostgreSQL. This takes about a minute after the instance is running.</p>
 
-      <!-- 2. Password -->
-      <h2 id="password">2. Find the password</h2>
+      <!-- 2. License -->
+      <h2 id="license">2. License and IAM role (required)</h2>
+      <p>Christian Alf is sold as an AWS Marketplace contract for a number of <strong>servers</strong>, for 1, 12 or 24 months. Each running instance uses one server. When PostgreSQL starts, the instance checks out one server from your contract through AWS License Manager, using its IAM role. No keys are stored on the instance.</p>
+      <ul>
+        <li>The license is renewed every 15 minutes.</li>
+        <li>A clean shutdown or stop returns the server to your contract.</li>
+        <li>If an instance crashes or loses power, its server is returned automatically within about an hour.</li>
+        <li>To run more instances at once, buy more servers in AWS Marketplace.</li>
+      </ul>
+
+      <h3 id="iam-role">Set up the IAM role</h3>
+      <p>Create an IAM role for EC2 with this policy:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ChristianAlfLicense",
+      "Effect": "Allow",
+      "Action": [
+        "license-manager:CheckoutLicense",
+        "license-manager:CheckInLicense",
+        "license-manager:ExtendLicenseConsumption",
+        "license-manager:GetLicense"
+      ],
+      "Resource": "*"
+    }
+  ]
+}</code></pre>
+      <p>Attach the role to the instance: choose it under <strong>IAM instance profile</strong> at launch, or later in the EC2 console (Actions &gt; Security &gt; Modify IAM role).</p>
+      <p>If you also <a href="#backups">turn on backups</a>, add the S3 statements from that section to the same role. An instance can have only one IAM role.</p>
+
+      <h3 id="license-status">Check the license</h3>
+<pre><code>sudo pgvector-license status</code></pre>
+      <p>This shows whether the license is active, when it was last renewed, and the reason if it is not. The login message shows the same status.</p>
+
+      <h3 id="no-license">No license, or an expired one</h3>
+      <p>If the license check fails, <strong>PostgreSQL does not start</strong>, or is stopped if it was running. The instance keeps running, your data is not touched, and SSH keeps working so you can fix the problem. The login message starts with <code>Christian Alf license: NOT ACTIVE</code>, followed by the reason:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Reason shown</th><th>What to do</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>No IAM role is attached to this instance</td><td>Attach a role with the policy above</td></tr>
+            <tr><td>The instance's IAM role is not allowed to use AWS License Manager</td><td>Add the policy above to the instance's role</td></tr>
+            <tr><td>No active Christian Alf license for this AWS account (contract not found or expired)</td><td>Check your subscription in the AWS Marketplace console (Manage subscriptions) and renew it. The instance must run in the AWS account that holds the contract</td></tr>
+            <tr><td>No free "Servers" unit: every server in your contract is in use</td><td>Stop a Christian Alf instance you no longer need, or buy more servers. After a crash, the old instance's server is freed within about an hour</td></tr>
+            <tr><td>Could not reach AWS License Manager</td><td>Allow outbound HTTPS (443) from the instance: a NAT gateway, a public IP, or a License Manager VPC endpoint</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>After fixing the cause, start the database:</p>
+<pre><code>sudo systemctl start postgresql</code></pre>
+      <p>Or just wait: the instance checks the license again every 15 minutes and starts PostgreSQL by itself once a license is available.</p>
+      <p><strong>When a contract expires</strong> while the database is running, PostgreSQL keeps running until the current checkout runs out (at most about an hour), then stops.</p>
+      <p><strong>Short network or AWS outages</strong> do not stop the database. It stops only if License Manager refuses the license, or if no renewal succeeds before the checkout runs out.</p>
+      <p>Read the license logs:</p>
+<pre><code>journalctl -u pgvector-license -u pgvector-license-extend</code></pre>
+
+      <!-- 3. Password -->
+      <h2 id="password">3. Find the password</h2>
       <p>Connect over SSH:</p>
 <pre><code>ssh -i your-key.pem ec2-user@INSTANCE_IP</code></pre>
       <p>The login message shows the connection details. The password is in a file only root can read:</p>
 <pre><code>sudo cat /root/pgvector-credentials</code></pre>
       <p>It contains <code>PGHOST</code>, <code>PGPORT</code>, <code>PGDATABASE</code>, <code>PGUSER</code>, <code>PGPASSWORD</code>, <code>PGSSLMODE</code> and a ready-made <code>DATABASE_URL</code>.</p>
 
-      <!-- 3. Connect -->
-      <h2 id="connect">3. Connect</h2>
+      <!-- 4. Connect -->
+      <h2 id="connect">4. Connect</h2>
       <h3>From the instance itself</h3>
 <pre><code>sudo -i
 source /root/pgvector-credentials &amp;&amp; psql</code></pre>
@@ -113,12 +179,12 @@ source /root/pgvector-credentials &amp;&amp; psql</code></pre>
 
       <h3 id="verify-cert">Optional: verify the certificate</h3>
       <p>To make sure you are talking to this exact instance, copy its certificate (it is public, not a secret) and use <code>sslmode=verify-full</code>:</p>
-<pre><code>scp -i your-key.pem ec2-user@INSTANCE_IP:/etc/pgvector-ami/server.crt ./pgvector-server.crt
-psql "host=PRIVATE_IP dbname=vectordb user=app sslmode=verify-full sslrootcert=pgvector-server.crt"</code></pre>
+<pre><code>scp -i your-key.pem ec2-user@INSTANCE_IP:/etc/pgvector-ami/server.crt ./christian-alf-server.crt
+psql "host=PRIVATE_IP dbname=vectordb user=app sslmode=verify-full sslrootcert=christian-alf-server.crt"</code></pre>
       <p>The certificate covers the instance's private IP and hostname.</p>
 
-      <!-- 4. First query -->
-      <h2 id="first-query">4. Run a first query</h2>
+      <!-- 5. First query -->
+      <h2 id="first-query">5. Run a first query</h2>
       <p>The <code>demo_items</code> table has eight rows with 3-dimension vectors. Find the three items nearest to <code>[1,1,1]</code>:</p>
 <pre><code>SELECT name, embedding &lt;-&gt; '[1,1,1]' AS distance
 FROM demo_items
@@ -142,8 +208,8 @@ LIMIT 5;</code></pre>
       <p>For a different embedding size, create your own table, for example with <code>embedding vector(768)</code>, and an index:</p>
 <pre><code>CREATE INDEX ON my_table USING hnsw (embedding vector_cosine_ops);</code></pre>
 
-      <!-- 5. Backups -->
-      <h2 id="backups">5. Turn on backups to S3</h2>
+      <!-- 6. Backups -->
+      <h2 id="backups">6. Turn on backups to S3</h2>
       <p>Backups are off until you set a bucket. When on, each database is dumped once a day, around 03:00 UTC, to:</p>
 <pre><code>s3://BUCKET/pgvector-backups/INSTANCE_ID/vectordb/vectordb-YYYYMMDDTHHMMSSZ.dump</code></pre>
       <ol>
@@ -151,7 +217,7 @@ LIMIT 5;</code></pre>
           <p><strong>Create an S3 bucket</strong>, or use an existing one. Keep it private.</p>
         </li>
         <li>
-          <p><strong>Attach an IAM role</strong> to the instance (EC2 console: Actions &gt; Security &gt; Modify IAM role) with this policy. Replace <code>BUCKET</code>:</p>
+          <p><strong>Add S3 access to the instance's IAM role</strong> (the <a href="#iam-role">role from section 2</a>). Add these statements next to the license statement. Replace <code>BUCKET</code>:</p>
 <pre><code>{
   "Version": "2012-10-17",
   "Statement": [
@@ -184,8 +250,8 @@ LIMIT 5;</code></pre>
 <pre><code>systemctl list-timers pgvector-backup.timer
 journalctl -u pgvector-backup --since yesterday</code></pre>
 
-      <!-- 6. Restore -->
-      <h2 id="restore">6. Restore a backup</h2>
+      <!-- 7. Restore -->
+      <h2 id="restore">7. Restore a backup</h2>
 <pre><code>sudo pgvector-restore --list                          # all backups, newest last
 sudo pgvector-restore latest                          # dry run: shows what would happen
 sudo pgvector-restore --yes latest                    # restore the newest complete backup over vectordb
@@ -194,8 +260,8 @@ sudo pgvector-restore --yes s3://BUCKET/pgvector-backups/.../vectordb-....dump</
       <p>A restore runs as one transaction: if it fails, the database is left unchanged. Stop your application before restoring over a database it is using.</p>
       <p>To restore onto a new instance, attach the same IAM role and set the same bucket in <code>backup.conf</code>. <code>--list</code> shows backups from all instances.</p>
 
-      <!-- 7. Updates -->
-      <h2 id="updates">7. Updates</h2>
+      <!-- 8. Updates -->
+      <h2 id="updates">8. Updates</h2>
       <h3>Security updates</h3>
       <p>Security updates are installed automatically every day (<code>dnf-automatic</code>). The instance does not reboot by itself. When a kernel update is installed, reboot when convenient. This command tells you if a reboot is needed:</p>
 <pre><code>sudo dnf needs-restarting -r</code></pre>
@@ -208,20 +274,21 @@ sudo reboot</code></pre>
       <p>Back up first. PostgreSQL stays on major version 16.</p>
 
       <h3>pgvector</h3>
-      <p>pgvector is built into the image. New pgvector versions come with new versions of this AMI.</p>
+      <p>pgvector is built into Christian Alf. New pgvector versions come with new Christian Alf versions.</p>
 
-      <!-- 8. Configuration -->
-      <h2 id="configuration">8. Configuration</h2>
+      <!-- 9. Configuration -->
+      <h2 id="configuration">9. Configuration</h2>
       <ul>
         <li><strong>PostgreSQL settings:</strong> <code>/var/lib/pgsql/data/conf.d/</code>. <code>10-pgvector-ami.conf</code> holds the base settings and <code>20-memory.conf</code> the memory settings tuned at first boot. Put your own changes in <code>/var/lib/pgsql/data/conf.d/90-local.conf</code>, then run <code>sudo systemctl restart postgresql</code>.</li>
         <li><strong>Changed the instance type?</strong> Memory settings are not re-tuned automatically. Edit <code>shared_buffers</code> (about 25% of RAM) and <code>effective_cache_size</code> (about 75%) in <code>90-local.conf</code>.</li>
         <li><strong>Change the app password:</strong> connect as <code>app</code>, run <code>\password</code>, then update <code>/root/pgvector-credentials</code>.</li>
         <li><strong>Allow other networks:</strong> client access rules are in <code>/var/lib/pgsql/data/pg_hba.conf</code>. Add a <code>hostssl ... scram-sha-256</code> line for the range, then run <code>sudo systemctl reload postgresql</code>.</li>
         <li><strong>Admin access:</strong> <code>sudo -u postgres psql</code> (local socket only; the <code>postgres</code> superuser cannot log in over the network).</li>
+        <li><strong>Stop the database for maintenance:</strong> <code>sudo systemctl stop postgresql</code>. The instance keeps its server from your contract while it runs. Do not stop <code>pgvector-license</code> for this: the renewal timer would start PostgreSQL again within 15 minutes.</li>
       </ul>
 
-      <!-- 9. Security -->
-      <h2 id="security">9. Security notes</h2>
+      <!-- 10. Security -->
+      <h2 id="security">10. Security notes</h2>
       <ul>
         <li>SSH: key login only, no password login, no root login.</li>
         <li>Firewall (firewalld): only SSH (22), PostgreSQL (5432) and the DHCPv6 client (for IPv6 addresses) are allowed.</li>
@@ -230,8 +297,8 @@ sudo reboot</code></pre>
         <li>No passwords, keys or certificates are shared between instances. All are created on each instance's first boot.</li>
       </ul>
 
-      <!-- 10. Troubleshooting -->
-      <h2 id="troubleshooting">10. Troubleshooting</h2>
+      <!-- 11. Troubleshooting -->
+      <h2 id="troubleshooting">11. Troubleshooting</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -241,7 +308,8 @@ sudo reboot</code></pre>
             <tr><td>Can't connect from my app</td><td>The security group allows 5432 from the app; the app connects to the <strong>private</strong> IP; <code>sslmode=require</code> is set</td></tr>
             <tr><td><code>no pg_hba.conf entry ... no encryption</code></td><td>The client is not using TLS. Set <code>sslmode=require</code></td></tr>
             <tr><td><code>no pg_hba.conf entry</code> for a public IP</td><td>Connect over the private network (VPC, peering, VPN)</td></tr>
-            <tr><td>Database not running</td><td><code>systemctl status postgresql</code>, <code>journalctl -u pgvector-firstboot</code></td></tr>
+            <tr><td>Database not running</td><td><code>sudo pgvector-license status</code> (see <a href="#license">section 2</a>), <code>systemctl status postgresql</code>, <code>journalctl -u pgvector-firstboot</code></td></tr>
+            <tr><td><code>Christian Alf license: NOT ACTIVE</code> at login</td><td>See <a href="#no-license">No license, or an expired one</a></td></tr>
             <tr><td>PostgreSQL logs</td><td><code>sudo ls /var/lib/pgsql/data/log/</code></td></tr>
             <tr><td>Backups not running</td><td><code>journalctl -u pgvector-backup</code>. "no AWS credentials" means the IAM role is missing</td></tr>
           </tbody>
@@ -254,13 +322,13 @@ sudo reboot</code></pre>
 
   <footer class="site-footer">
     <div class="container">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Embedra</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Christian Alf</a>
       <ul>
         <li><a href="docs.html">Docs</a></li>
         <li><a href="privacy.html">Privacy</a></li>
         <li><a href="mailto:bergermax036@gmail.com">Support</a></li>
       </ul>
-      <p>Embedra – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened).</p>
+      <p>Christian Alf – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened).</p>
       <p>Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project.</p>
       <p>PostgreSQL and pgvector are open-source software, used under their own licenses.</p>
     </div>

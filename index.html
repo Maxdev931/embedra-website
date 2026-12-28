@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Embedra – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened)</title>
-  <meta name="description" content="Embedra is an AWS Marketplace AMI that runs PostgreSQL 16 with pgvector on Amazon Linux 2023, secured and ready on first boot.">
+  <title>Christian Alf – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened)</title>
+  <meta name="description" content="Christian Alf is an AWS Marketplace AMI that runs PostgreSQL 16 with pgvector on Amazon Linux 2023, secured and ready on first boot.">
   <link rel="canonical" href="https://{{DOMAIN}}/">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -13,7 +13,7 @@
 
   <header class="site-header">
     <div class="container">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Embedra</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Christian Alf</a>
       <nav class="site-nav" aria-label="Main">
         <ul>
           <li><a href="#included">What's included</a></li>
@@ -38,7 +38,7 @@
           <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
           <a class="button secondary" href="#quickstart">See the quickstart</a>
         </div>
-        <p class="note">For x86_64 and arm64 instances. $100 per month, billed through AWS Marketplace.</p>
+        <p class="note">For x86_64 and arm64 instances. From $100 per server for 1 month, paid upfront through AWS Marketplace.</p>
       </div>
     </section>
 
@@ -65,7 +65,7 @@
           </li>
           <li class="card">
             <h3>Optional daily backups</h3>
-            <p>Daily <code>pg_dump</code> backups to your own S3 bucket, once you set a bucket name and attach an IAM role. A restore command is included.</p>
+            <p>Daily <code>pg_dump</code> backups to your own S3 bucket, once you set a bucket name and give the instance's IAM role access to it. A restore command is included.</p>
           </li>
           <li class="card">
             <h3>Hardened by default</h3>
@@ -91,11 +91,15 @@
     <section id="quickstart" class="soft">
       <div class="container narrow">
         <h2>Quickstart</h2>
-        <p class="section-intro">Four steps from launch to your first vector search.</p>
+        <p class="section-intro">Five steps to your first vector search.</p>
         <ol class="steps">
           <li>
+            <h3>Create an IAM role</h3>
+            <p>Each server checks its license through AWS License Manager, so it needs an IAM role that allows this. Without it, PostgreSQL does not start. Create a role for EC2 with <a href="docs.html#iam-role">the policy in the docs</a>.</p>
+          </li>
+          <li>
             <h3>Launch an instance</h3>
-            <p>Open the <a href="{{MARKETPLACE_URL}}" rel="noopener">AWS Marketplace listing</a> and launch. Pick an instance with 2 GB of memory or more, such as <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64), and a key pair. A private subnet is recommended.</p>
+            <p>Open the <a href="{{MARKETPLACE_URL}}" rel="noopener">AWS Marketplace listing</a> and launch. Pick an instance with 2 GB of memory or more, such as <code>t4g.medium</code> (arm64) or <code>t3.medium</code> (x86_64), and a key pair. Under <strong>IAM instance profile</strong>, choose the role from step 1. A private subnet is recommended. The instance must be able to reach AWS License Manager over HTTPS (443).</p>
             <p>In the security group, allow port 22 from your own IP and port 5432 from your application's security group. Don't open 5432 to <code>0.0.0.0/0</code>.</p>
           </li>
           <li>
@@ -129,11 +133,24 @@ LIMIT 3;</code></pre>
       <div class="container narrow">
         <h2>Pricing</h2>
         <div class="price-card">
-          <p class="product-title">Embedra – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened)</p>
-          <p class="price">$100 <span>per month</span></p>
+          <p class="product-title">Christian Alf – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened)</p>
+          <p>Priced per server. You choose how many servers you need and how long you need them for, and pay upfront through AWS Marketplace.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Length</th><th>Upfront price per server</th><th>Discount</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>1 month</td><td><strong>$100</strong></td><td>None</td></tr>
+                <tr><td>12 months</td><td><strong>$1,080</strong></td><td>10% off</td></tr>
+                <tr><td>24 months</td><td><strong>$2,040</strong></td><td>15% off</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Example:</strong> 3 servers for 12 months cost 3 × $1,080 = $3,240 upfront.</p>
           <ul class="price-list">
-            <li>Billed through AWS Marketplace, on your AWS bill.</li>
-            <li>One monthly price covers all instances you run under your subscription.</li>
+            <li>Each running server uses one license.</li>
+            <li>To run more servers at once, buy more in AWS Marketplace.</li>
           </ul>
           <a class="button" href="{{MARKETPLACE_URL}}" rel="noopener">Launch on AWS Marketplace</a>
           <p class="muted price-note">AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
@@ -164,7 +181,7 @@ LIMIT 3;</code></pre>
 
         <details>
           <summary>How do backups work?</summary>
-          <p>Backups are off until you turn them on. Create a private S3 bucket, attach an IAM role to the instance, and set the bucket name in <code>/etc/pgvector-ami/backup.conf</code>. Each database is then dumped once a day, around 03:00 UTC, and encrypted in S3.</p>
+          <p>Backups are off until you turn them on. Create a private S3 bucket, add S3 access to the instance's IAM role, and set the bucket name in <code>/etc/pgvector-ami/backup.conf</code>. Each database is then dumped once a day, around 03:00 UTC, and encrypted in S3.</p>
           <p>The instance never deletes old backups. Add an S3 lifecycle rule to expire them. Restore with <code>pgvector-restore</code>. See <a href="docs.html#backups">backups</a> and <a href="docs.html#restore">restore</a>.</p>
         </details>
 
@@ -180,8 +197,20 @@ LIMIT 3;</code></pre>
         </details>
 
         <details>
-          <summary>Do I pay for each instance?</summary>
-          <p>No. One monthly price covers all instances you run under your subscription: $100 per month, billed through AWS Marketplace. AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
+          <summary>How many licenses do I need?</summary>
+          <p>One per server. Each running server (EC2 instance) uses one license, so buy as many as you plan to run at the same time. For example, 3 servers for 12 months cost $3,240 upfront. AWS infrastructure (EC2, EBS, S3) is billed separately by AWS.</p>
+          <p>When you shut down or stop a server cleanly, its license is free to use on another one. If a server crashes, its license is freed within about an hour.</p>
+        </details>
+
+        <details>
+          <summary>Why does each server need an IAM role?</summary>
+          <p>Each server checks its license through AWS License Manager, using its IAM role. The role needs License Manager permissions, and every server must have it attached. No license keys are stored on the server. Copy the policy from <a href="docs.html#iam-role">the IAM role section of the docs</a>.</p>
+        </details>
+
+        <details>
+          <summary>What happens if a license is missing or expired?</summary>
+          <p>The server keeps running and SSH still works, but PostgreSQL stays off until a valid license is in place. Your data is not touched. The login message shows the reason.</p>
+          <p>If your contract expires while the database is running, PostgreSQL stops within about an hour. The server checks again every 15 minutes and starts PostgreSQL by itself once a license is available. See <a href="docs.html#no-license">how to fix it</a>.</p>
         </details>
 
         <details>
@@ -206,13 +235,13 @@ LIMIT 3;</code></pre>
 
   <footer class="site-footer">
     <div class="container">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Embedra</a>
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Christian Alf</a>
       <ul>
         <li><a href="docs.html">Docs</a></li>
         <li><a href="privacy.html">Privacy</a></li>
         <li><a href="mailto:bergermax036@gmail.com">Support</a></li>
       </ul>
-      <p>Embedra – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened).</p>
+      <p>Christian Alf – PostgreSQL 16 with pgvector on Amazon Linux 2023 (Hardened).</p>
       <p>Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project.</p>
       <p>PostgreSQL and pgvector are open-source software, used under their own licenses.</p>
     </div>

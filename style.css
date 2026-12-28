@@ -1,4 +1,4 @@
-/* Embedra site styles. Plain CSS, no build step. */
+/* Christian Alf site styles. Plain CSS, no build step. */
 
 :root {
   --bg: #ffffff;
@@ -623,21 +623,6 @@ th {
   border-top: 4px solid var(--accent);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-}
-
-.price {
-  font-size: clamp(2.5rem, 8vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  margin-bottom: 0.5rem;
-}
-
-.price span {
-  font-size: 1.0625rem;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: var(--muted);
 }
 
 .price-list {
