@@ -21,7 +21,7 @@ Do not invent features, numbers, certifications, benchmarks, customer names or c
 
 ### Facts given by the owner (not in the AMI files)
 
-- **Support email:** bergermax036@gmail.com
+- **Support email:** awsunits@gmail.com
 - **Regions:** "Available in all commercial AWS Regions supported by AWS Marketplace." Not GovCloud or China.
 - **Who it's for:** teams on AWS that want a vector database on their own EC2 instance, in their own VPC. Example uses: AI chatbots over company documents (RAG), semantic search, recommendations. Also teams that want their data to stay inside their own AWS account.
 - **Pricing:** per server, paid upfront through AWS Marketplace. The buyer chooses how many servers they need.
@@ -67,7 +67,7 @@ Check for typos with: `grep -on '{{[^}]*}}' *.html | sort -u`
 - Quickstart: create the IAM role, launch, SSH in, read the password, first vector search (copyable code blocks)
 - Pricing: per server, paid upfront through AWS Marketplace (1, 12 or 24 months), with an example; AWS infrastructure billed separately
 - FAQ: security groups, `sslmode=require`, backups, updates, regions, instance types, licenses (one per running server), IAM role, missing or expired license
-- Support: bergermax036@gmail.com
+- Support: awsunits@gmail.com
 - Footer: "Not affiliated with or endorsed by the PostgreSQL Global Development Group or the pgvector project", links to docs and privacy
 
 **docs.html**: full usage instructions: launch, license and IAM role, connect, find the password, first query, turn on backups, restore, OS updates (from `usage-instructions.md`)
